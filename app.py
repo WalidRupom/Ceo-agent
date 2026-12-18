@@ -156,6 +156,24 @@ if c3.button("Money (simulated): which channel costs most per month?"):
 question = st.text_input("Ask in plain language", key="q")
 
 if st.button("Analyze", type="primary") and question.strip():
+      q_lower = question.lower()
+
+    unsupported_terms = [
+        "cancel",
+        "cancellation",
+        "churn",
+        "quit",
+        "drop out",
+        "never matched"
+    ]
+
+    if any(term in q_lower for term in unsupported_terms):
+        st.warning(
+            "This dataset cannot answer that question. "
+            "It contains only already-married couples and "
+            "has no cancellation data."
+        )
+        st.stop()
     if not api_key:
         st.error("Enter your OpenAI API key in the sidebar (or set OPENAI_API_KEY).")
         st.stop()
