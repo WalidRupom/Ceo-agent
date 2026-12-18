@@ -155,8 +155,9 @@ if c3.button("Money (simulated): which channel costs most per month?"):
     st.session_state.q = "Which acquisition channel costs the most per month?"
 question = st.text_input("Ask in plain language", key="q")
 
+
 if st.button("Analyze", type="primary") and question.strip():
-        q_lower = question.lower()
+    q_lower = question.lower()
 
     unsupported_terms = [
         "cancel",
@@ -164,48 +165,66 @@ if st.button("Analyze", type="primary") and question.strip():
         "churn",
         "quit",
         "drop out",
-        "never matched"
+        "never matched",
+        "why members leave"
     ]
 
     if any(term in q_lower for term in unsupported_terms):
         st.warning(
             "This dataset cannot answer that question. "
             "It contains only already-married couples and "
-            "has no cancellation data."
+            "has no cancellation or membership-status data."
         )
         st.stop()
+
     if not api_key:
         st.error("Enter your OpenAI API key in the sidebar (or set OPENAI_API_KEY).")
         st.stop()
+
     client = OpenAI(api_key=api_key)
     try:
         with st.spinner("Planning analysis..."):
             spec, err = plan(client, question)
+
         if spec.get("analysis") == "unsupported":
-            st.warning(f"This dataset cannot answer that question. {spec.get('why', '')} "
-                       "See 'Data limitations' above.")
+            st.warning(
+                f"This dataset cannot answer that question. "
+                f"{spec.get('why', '')} See 'Data limitations' above."
+            )
             st.stop()
+
         if err:
             st.warning(err)
             st.stop()
+
         name, p = spec["analysis"], spec.get("params", {}) or {}
         table, how = run_analysis(df, name, p)
         simulated = name == "channel_cost_simulated"
+
         notes = ["Observational data: association, not causation."]
         if "small_sample" in table and table.small_sample.any():
             notes.append(f"Groups with n<{MIN_N} are unreliable.")
+
         with st.spinner("Writing explanation..."):
             answer = explain(client, question, table, how, notes, simulated)
+
     except Exception as e:
         st.error(f"Something went wrong: {e}")
         st.stop()
 
     st.subheader("Result")
-    (st.error if simulated else st.info)("SIMULATED data" if simulated else f"Data: {DATA_LABEL}")
-    value_col = "success_rate" if "success_rate" in table else ("monthly_cost_krw" if simulated else "n")
+    (st.error if simulated else st.info)(
+        "SIMULATED data" if simulated else f"Data: {DATA_LABEL}"
+    )
+
+    value_col = "success_rate" if "success_rate" in table else (
+        "monthly_cost_krw" if simulated else "n"
+    )
+
     st.bar_chart(table.set_index("group")[value_col])
     st.dataframe(table, width="stretch", hide_index=True)
     st.markdown(answer)
+
     with st.expander("How this was calculated"):
         st.write(how)
         st.write(f"Planner chose **{name}** with {p}. Reason: {spec.get('why', '')}")
