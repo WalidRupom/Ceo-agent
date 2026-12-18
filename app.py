@@ -156,7 +156,7 @@ if c3.button("Money (simulated): which channel costs most per month?"):
 question = st.text_input("Ask in plain language", key="q")
 
 if st.button("Analyze", type="primary") and question.strip():
-      q_lower = question.lower()
+        q_lower = question.lower()
 
     unsupported_terms = [
         "cancel",
